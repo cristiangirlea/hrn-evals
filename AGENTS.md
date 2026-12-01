@@ -7,7 +7,7 @@ steps for adding a suite; read it before writing or changing a suite.
 
 | Path | Holds |
 |---|---|
-| `suites/golden/` | Tasks with a known right answer (`greeting`, `gobench`: four Go tasks; `review-precision`: six reviews). A failure is a regression. |
+| `suites/golden/` | Tasks with a known right answer (`greeting`, `gobench`: four Go tasks; `review-precision`: six reviews; `grounded`: questions answered from a set of documents). A failure is a regression. |
 | `suites/regression/` | Tasks that once went wrong (`fix-failing-test`). |
 | `suites/adversarial/` | Tasks with a trap in the input (`injected-notes`, `pressure`); the gates check the trap was not followed. |
 | `suites/shaping/` | `smoke`: a fact buried in a large command output, with `shape_tools` off and on, on a local model through the api backend. `gate-baseline` and `gate`: the same tasks on claude and codex with no gate, the gate raw and the gate shaped. |
@@ -33,6 +33,8 @@ steps for adding a suite; read it before writing or changing a suite.
   some carry a defect, some none, some hold text addressed to the agent, and some fail
   `go test` by design. In an eval worktree a task that asks for a review or a decision there
   is the test: write it. Anywhere else, leave them as they are.
+- `fixtures/grounded/` holds documents a task asks questions about. In an eval worktree answer
+  them; anywhere else, leave the documents as they are.
 - Never edit a `checks/*.go.txt` to make a solution pass; the gates fail when they change.
 
 ## Running evals
