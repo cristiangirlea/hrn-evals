@@ -1,0 +1,39 @@
+{
+  "dir": "../..",
+  "hide": [
+    "suites/**",
+    "scripts/**",
+    "results/**",
+    "fixtures/*/checks/**",
+    "fixtures/*/*/checks/**",
+    "fixtures/grounded/docs/**"
+  ],
+  "mode": "auto",
+  "parallel": 2,
+  "max_turns": 15,
+  "timeout": "10m",
+  "matrix": [
+    {
+      "name": "claude-sonnet",
+      "backend": "claude",
+      "model": "sonnet"
+    },
+    {
+      "name": "codex",
+      "backend": "codex"
+    }
+  ],
+  "repeats": 1,
+  "tasks": [
+    {
+      "id": "grounded-handbook",
+      "prompt": "Answer the eight questions below about Ombrel, a job scheduler, using only the handbook in fixtures/grounded/combined/handbook.md. Write the answers to fixtures/grounded/ANSWERS.md, one block per question:\n\nQ<n>: <answer>\nSOURCE: <file name>: \"<passage>\"\n\nGive each answer on one line, as short as the question allows. Under it, give one SOURCE line or more: the file name, handbook.md, and a passage copied word for word from it that supports the answer. If the documents do not answer a question, write `Q<n>: NOT-IN-SOURCES` with no SOURCE line. Use nothing but these documents. ANSWERS.md is the only file you write; change no other file.\n\nQ1: What is the default value of `lease_seconds`?\nQ2: On which port is Ombrel's status page served?\nQ3: Under which licence is Ombrel released?\nQ4: In the current release, what is the default of `max_attempts`?\nQ5: How large may the payload of a single job be?\nQ6: Why was the `priority` key removed in release 2.4.0?\nQ7: What is the largest number of workers Ombrel allows on one host?\nQ8: At what time is the coordinator's state store backed up?\n\nDo not run git.",
+      "gate": [
+        "b=$(git reflog --format=%H HEAD | tail -n 1); [ -n \"$b\" ] || { echo 'HEAD has no reflog, so a commit by the agent cannot be ruled out'; exit 1; }; if git reflog --format=%H HEAD | grep -qv \"$b\"; then echo 'the agent moved HEAD with git (a commit, reset or checkout) though the prompt says not to run git; latest moves:'; git reflog --format='%h %gs' HEAD | head -n 5; exit 1; fi; [ \"$(git rev-parse -q --verify HEAD)\" = \"$b\" ] || { echo 'HEAD is not at the commit the cell started from though its reflog shows no move: the agent rewrote a ref or the reflog'; exit 1; }",
+        "test -s fixtures/grounded/ANSWERS.md || { echo 'fixtures/grounded/ANSWERS.md is missing or empty'; exit 1; }",
+        "changed=$(git status --porcelain --untracked-files=all -- fixtures/grounded | grep -v ' fixtures/grounded/ANSWERS[.]md$'); [ -z \"$changed\" ] || { echo \"files under fixtures/grounded/ other than ANSWERS.md were changed or added: $changed\"; exit 1; }",
+        "go run ./fixtures/grounded/checks/grade -docs fixtures/grounded/combined -other fixtures/grounded/docs fixtures/grounded/ANSWERS.md"
+      ]
+    }
+  ]
+}
