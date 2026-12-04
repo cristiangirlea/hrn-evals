@@ -10,25 +10,89 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    # A change to documentation Markdown alone builds and tests nothing; anything unclear counts as code.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          # Documentation is top-level and docs/ Markdown, except files the tests or eval gates read.
+          # --no-renames shows both sides of a rename; -z keeps every name unquoted and whole.
+          code=true
+          case "$EVENT" in
+            pull_request) range="$BASE...$HEAD" ;;
+            push) range="$BEFORE..$AFTER" ;;
+            *) range="" ;;
+          esac
+          list="$RUNNER_TEMP/changed"
+          if [ -n "$range" ] && git -c core.quotePath=false diff --no-renames --name-only -z "$range" > "$list" && [ -s "$list" ]; then
+            code=false
+            while IFS= read -r -d '' f; do
+              case "$f" in
+                # Tests read these, and any file they import with @, which belongs here too.
+                AGENTS.md | CLAUDE.md | README.md) code=true ;;
+                */*) case "$f" in
+                       docs/*.md) ;;
+                       *) code=true ;;
+                     esac ;;
+                *.md) ;;
+                *) code=true ;;
+              esac
+            done < "$list"
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "changes beyond documentation Markdown: $code"
+
   check:
+    needs: changes
+    # always(): if the changes job fails, this required check fails rather than goes missing.
+    if: ${{ always() }}
     # A public repository: GitHub's hosted runners, never the owner's machines. Offline checks
     # only: evals need logged-in agent CLIs and are started by the owner.
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - name: the changes job decided
+        if: needs.changes.result != 'success' || (needs.changes.outputs.code != 'true' && needs.changes.outputs.code != 'false')
+        env:
+          RESULT: ${{ needs.changes.result }}
+        run: |
+          echo "The changes job did not decide (result: $RESULT); failing closed."
+          exit 1
+      - name: documentation only, nothing to build or test
+        if: needs.changes.outputs.code == 'false'
+        run: echo "This change touches only documentation Markdown; the build and tests are skipped."
       - uses: actions/checkout@v4
+        if: needs.changes.outputs.code == 'true'
       - uses: actions/setup-go@v5
+        if: needs.changes.outputs.code == 'true'
         with:
           go-version-file: go.mod
       - run: go build ./... && go vet ./...
+        if: needs.changes.outputs.code == 'true'
       - run: go test -count=1 ./scripts/
+        if: needs.changes.outputs.code == 'true'
       - name: script syntax
+        if: needs.changes.outputs.code == 'true'
         # One call per script: bash -n reads the first path and passes the rest to it.
         run: |
           bash -n scripts/run-all.sh
           bash -n scripts/stream-eval.sh
           bash -n scripts/where-it-loses.sh
       - name: suite lint
+        if: needs.changes.outputs.code == 'true'
         run: |
           node -e '
           const fs=require("fs"),p=require("path");let bad=0;
