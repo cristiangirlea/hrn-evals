@@ -6,6 +6,17 @@ the gates that decide what passing means. Running the same suites again after a 
 new model, a reworded prompt, a harness release) and diffing the two runs is how a
 regression gets caught instead of noticed later.
 
+## Releases
+
+[v0.1.0](https://github.com/cristiangirlea/hrn-evals/releases/tag/v0.1.0) is the
+published suite snapshot. On main, the [paired run summaries](docs/run-summary.md#does-the-summary-follow-both-run-orders)
+also check whether the selected result changes when the same checks occur in the opposite order.
+This smoke test uses synthetic data and needs neither a model nor credentials:
+
+```bash
+python -B scripts/retrieval/summary.py --paired baseline | python -B scripts/retrieval/summary.py --paired score
+```
+
 ## Layout
 
 | Path | What it holds |
@@ -27,8 +38,9 @@ worktree. Packages under `fixtures/finish/` may fail it too, by design.
 
 ## Requirements
 
-- **hrn**, from [harness](https://github.com/cristiangirlea/harness). It has no tagged release yet,
-  so install it from a commit: `go install github.com/cristiangirlea/harness/cmd/hrn@<commit>`.
+- **hrn**, from [harness](https://github.com/cristiangirlea/harness). Start with the [tagged release](https://github.com/cristiangirlea/harness/releases/tag/v0.2.0)
+  for suites that support it. When a suite needs a newer build, install its pinned commit:
+  `go install github.com/cristiangirlea/harness/cmd/hrn@<commit>`.
   Every run's results page names the harness commit it ran on; a suite may need a newer hrn than
   an older page names.
 - **Claude Code and the Codex CLI**, logged in, for the suites that run them. Their cells run on
