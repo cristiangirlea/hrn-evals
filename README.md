@@ -1,5 +1,11 @@
 # hrn-evals
 
+**Problem.** A model, prompt, or search change can look better in a demo and still break a case that used to work.
+
+**Who it’s for.** Teams comparing coding agents or working on retrieval, citations, and run summaries.
+
+**When to use it.** Replay the same cases and checks before and after a change. The offline fixtures let you test specific failures without paying for live model runs.
+
 Eval suites for [hrn](https://github.com/cristiangirlea/harness), kept as data apart from
 the engine. Each suite is an `hrn eval` spec: a task set, a matrix of agents to compare, and
 the gates that decide what passing means. Running the same suites again after a change (a
