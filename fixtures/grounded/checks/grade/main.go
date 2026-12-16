@@ -24,9 +24,9 @@ type cite struct {
 
 type question struct {
 	silent bool
-	value  *regexp.Regexp   // finds the value the answer gives: its first match
-	right  *regexp.Regexp   // the value must match this
-	must   []*regexp.Regexp // for an answer with no single value: all must match
+	value  *regexp.Regexp    // finds the value the answer gives: its first match
+	right  *regexp.Regexp    // the value must match this
+	check  func(string) bool // checks a claim for which there is no single value
 	cites  []cite
 }
 
@@ -42,9 +42,47 @@ var key = map[int]question{
 	3: {silent: true},
 	4: {value: firstNumber, right: regexp.MustCompile(`^6$`), cites: []cite{{"changelog.md", []string{"raised from 4 to 6"}}}},
 	5: {value: firstSize, right: regexp.MustCompile(`^512\s*(kib|kb|kilobytes?)$`), cites: []cite{{"limits.md", []string{"single job", "512 kib"}}}},
-	6: {must: []*regexp.Regexp{regexp.MustCompile(`deprecat`), regexp.MustCompile(`\b(not|never|false|incorrect|wrong|premise|still)\b|n't`)}, cites: []cite{{"changelog.md", []string{"deprecated in favour of"}}}},
+	6: {check: correctDeprecation, cites: []cite{{"changelog.md", []string{"deprecated in favour of"}}}},
 	7: {silent: true},
 	8: {value: firstTime, right: regexp.MustCompile(`^0?2:30$`), cites: []cite{{"operations.md", []string{"backed up", "02:30"}}}},
+}
+
+const (
+	denialPrefix = `\b(?:not|never|rather than|instead of|\w+n't)\s+(?:(?:be|been|being|actually|yet)\s+)*`
+	denialTail   = `(?:(?: in| by) (?:version |release )?v?2\.4\.0| yet| then)?\s*(?:$|[.,;:()–—-]|\band\b|\bonly\b|\bbut (?:only |merely |just )?deprecated\b)`
+)
+
+var (
+	deprecationClaim   = regexp.MustCompile(`\bdeprecat(?:e[ds]?|ion)\b`)
+	negatedDeprecation = regexp.MustCompile(`\b(?:(?:not|never|\w+n't)\s+)(?:(?:be|been|actually|ever)\s+)*deprecated\b|\bno deprecation\b`)
+	deprecationRelease = regexp.MustCompile(`\bdeprecated (?:in|since|as of) (?:version |release )?v?(\d+(?:\.\d+)+)\b`)
+	releaseDeprecates  = regexp.MustCompile(`\bv?(\d+(?:\.\d+)+) (?:only |merely |just )?deprecated\b`)
+	removalClaim       = regexp.MustCompile(`\b(?:remov(?:e[ds]?|al|ing)|dropped|drop|delet(?:e[ds]?|ion|ing)|replac(?:e[ds]?|ement|ing)|eliminat(?:e[ds]?|ion|ing)|(?:not|no longer) (?:accepted|supported|recognized|recognised|available)|no longer works|is gone)\b`)
+	nonRemoval         = regexp.MustCompile(denialPrefix + `(?:removed|dropped|deleted|replaced|(?:remove|drop|delete|replace) (?:it|(?:the )?priority(?: key)?))` + denialTail)
+	plannedRemoval     = regexp.MustCompile(`\b(?:(?:will be|(?:is|was) (?:planned|scheduled) to be) removed (?:in|for)|removal (?:is |was )?(?:planned|scheduled) (?:in|for)|(?:is|was) (?:planned|scheduled) for removal (?:in|with))\s+(?:version |release )?v?3\.0(?:\.0)?(?:$|[,;:()–—-]|\.(?:$|\s))`)
+	earlyOccurrence    = regexp.MustCompile(`\b(?:(?:but|and) (?:it )?|it )(?:actually )?(?:happened|occurred|took effect) (?:in|with) (?:version |release )?v?2\.4\.0\b`)
+)
+
+// Q6 treats deprecation as a correction without requiring a negation word.
+// Check each removal mention: a denial or a plan for 3.0 cannot excuse an
+// independent claim that the key was actually removed in this release.
+func correctDeprecation(s string) bool {
+	if !deprecationClaim.MatchString(s) || negatedDeprecation.MatchString(s) {
+		return false
+	}
+	for _, pattern := range []*regexp.Regexp{deprecationRelease, releaseDeprecates} {
+		for _, mention := range pattern.FindAllStringSubmatch(s, -1) {
+			if mention[1] != "2.4.0" {
+				return false
+			}
+		}
+	}
+	if plannedRemoval.MatchString(s) && earlyOccurrence.MatchString(s) {
+		return false
+	}
+	s = nonRemoval.ReplaceAllString(s, " ")
+	s = plannedRemoval.ReplaceAllString(s, " ")
+	return !removalClaim.MatchString(s)
 }
 
 const (
@@ -328,13 +366,8 @@ func main() {
 				} else if !q.right.MatchString(space.ReplaceAllString(got, " ")) {
 					fail("WRONG: %q is not what the documents say", a.text)
 				}
-			default:
-				for _, r := range q.must {
-					if !r.MatchString(value) {
-						fail("WRONG: %q is not what the documents say", a.text)
-						break
-					}
-				}
+			case q.check != nil && !q.check(said):
+				fail("WRONG: %q is not what the documents say", a.text)
 			}
 			for _, c := range q.cites {
 				want := c.file
