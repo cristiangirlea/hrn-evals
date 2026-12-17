@@ -79,7 +79,11 @@ abstention. Let `--min-cosine` apply the floor instead.
 If the two lists have no overlap, their first hits take two slots. Their
 second hits tie for the third slot. When the keyword hit wins by passage ID,
 the verifier cannot measure the semantic lead and abstains for any positive
-margin. This can affect calibration even without a similarity floor.
+margin. Partial overlap can also push the semantic runner-up out of the
+top three, even without a tie. If two shared passages take the first two
+slots and a keyword hit wins the last slot over semantic rank 1, the
+verifier abstains even with a zero margin. Account for these cases during
+calibration.
 
 ## Check for an answer in the selected passage
 
