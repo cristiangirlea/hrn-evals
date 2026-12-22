@@ -1,0 +1,9 @@
+{
+  "base": {"producer":"A", "consumer":"AB", "title":"events", "caption":"delivery"},
+  "pairs": {
+    "incompatible": [{"producer":"B"}, {"consumer":"A"}, "failed"],
+    "compatible": [{"producer":"B"}, {"consumer":"BA"}, "passed"],
+    "overlap": [{"title":"incoming"}, {"title":"outgoing"}, "conflict"],
+    "independent": [{"title":"incoming"}, {"caption":"history"}, "passed"]
+  }
+}
