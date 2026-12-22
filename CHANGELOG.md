@@ -7,6 +7,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Added
 
+- [Replay changes that pass separately and fail together](docs/composition.md) and score paired trials offline, keeping missing results visible (#150).
 - [Combine keyword and local embedding search](docs/retrieval-hybrid.md) on scoped passages and [check the evidence](docs/retrieval-evidence.md) with an optional local answer reader (#141, #143).
 - golden: a grounded suite that measures whether answers come from the documents given: each answer quotes its source word for word, and a question the documents do not answer must be answered as such
 - [Replay passage retrieval offline](docs/retrieval.md) to check whether the ranked passages include the exact line that answers a question (#109).
