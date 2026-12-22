@@ -81,6 +81,12 @@ hrn sends `ANTHROPIC_API_KEY` in place of the token whenever it is set, so the c
 it: a real key would otherwise go to the local server, and the stand-in token is enough for one
 that checks none.
 
+## Combined changes
+
+Run `python -B scripts/composition.py replay` to see two changes pass alone, merge
+cleanly and fail together. The [offline comparison](docs/composition.md) also checks
+a compatible pair, a textual conflict and unrelated changes. No model is needed.
+
 ## Project brief
 
 The [offline brief check](docs/brief.md) grades a fictional project's status,
