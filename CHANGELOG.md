@@ -7,6 +7,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Added
 
+- The [booking service suite](suites/golden/docks.json) tests cancellation, rescheduling, availability and usage reporting. The [guide](docs/docks.md) covers regeneration and offline checks (#153).
 - [Replay changes that pass separately and fail together](docs/composition.md) and score paired trials offline, keeping missing results visible (#150).
 - [Combine keyword and local embedding search](docs/retrieval-hybrid.md) on scoped passages and [check the evidence](docs/retrieval-evidence.md) with an optional local answer reader (#141, #143).
 - golden: a grounded suite that measures whether answers come from the documents given: each answer quotes its source word for word, and a question the documents do not answer must be answered as such
