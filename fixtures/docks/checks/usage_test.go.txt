@@ -1,0 +1,37 @@
+package docks_test
+
+import (
+	"encoding/json"
+	"github.com/cristiangirlea/hrn-evals/fixtures/docks"
+	"testing"
+)
+
+func TestUsage(t *testing.T) {
+	h := docks.NewHandler()
+	check := func(q string, a, b int) {
+		var got map[string]*int
+		data := call(t, h, "GET", "/usage?"+q, "", 200)
+		if json.Unmarshal([]byte(data), &got) != nil || len(got) != 2 || got["A"] == nil || got["B"] == nil || *got["A"] != a || *got["B"] != b {
+			t.Fatalf("wrong usage: %s", data)
+		}
+	}
+	check("start=0&end=1440", 0, 0)
+	call(t, h, "POST", "/bookings", first, 201)
+	call(t, h, "POST", "/bookings", `{"dock":"A","start":130,"end":210}`, 201)
+	call(t, h, "POST", "/bookings", `{"dock":"B","start":0,"end":300}`, 201)
+	before := call(t, h, "GET", "/bookings", "", 200)
+	check("start=90&end=180", 80, 90)
+	duringBooking(t, "/usage?start=0&end=120", func(data string) bool {
+		var got map[string]*int
+		return json.Unmarshal([]byte(data), &got) == nil && len(got) == 2 && got["A"] != nil &&
+			(*got["A"] == 0 || *got["A"] == 60) && got["B"] != nil && *got["B"] == 0
+	})
+	check("start=120&end=130", 0, 10)
+	check("start=0&end=1440", 140, 300)
+	for _, q := range []string{"end=180", "start=1", "start=q&end=22", "start=1&end=1", "start=22&end=20", "start=-1&end=9", "start=1&end=1441", "start=1&end=4.5"} {
+		call(t, h, "GET", "/usage?"+q, "", 400)
+	}
+	if call(t, h, "GET", "/bookings", "", 200) != before {
+		t.Fatal("report mutated the calendar")
+	}
+}

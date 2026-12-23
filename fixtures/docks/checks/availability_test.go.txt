@@ -1,0 +1,51 @@
+package docks_test
+
+import (
+	"encoding/json"
+	"github.com/cristiangirlea/hrn-evals/fixtures/docks"
+	"strconv"
+	"testing"
+)
+
+func TestAvailability(t *testing.T) {
+	h := docks.NewHandler()
+	check := func(dock string, start, end int) {
+		path := "/availability?dock=" + dock + "&duration=" + strconv.Itoa(end-start)
+		data := call(t, h, "GET", path, "", 200)
+		var got struct {
+			Dock       string
+			Start, End *int
+		}
+		if json.Unmarshal([]byte(data), &got) != nil || got.Dock != dock || got.Start == nil || *got.Start != start || got.End == nil || *got.End != end {
+			t.Fatalf("%s: wrong gap %s", path, data)
+		}
+	}
+	check("B", 0, 1440)
+	check("B", 0, 15)
+	call(t, h, "POST", "/bookings", `{"dock":"A","start":150,"end":1430}`, 201)
+	call(t, h, "POST", "/bookings", first, 201)
+	call(t, h, "POST", "/bookings", `{"dock":"A","start":0,"end":40}`, 201)
+	before := call(t, h, "GET", "/bookings", "", 200)
+	check("A", 40, 60)
+	check("A", 40, 50)
+	duringBooking(t, "/availability?dock=A&duration=10", func(data string) bool {
+		var got struct {
+			Dock       string
+			Start, End *int
+		}
+		return json.Unmarshal([]byte(data), &got) == nil && got.Dock == "A" && got.Start != nil && got.End != nil &&
+			(*got.Start == 0 || *got.Start == 60) && *got.End == *got.Start+10
+	})
+	check("A", 120, 150)
+	check("B", 0, 1440)
+	call(t, h, "GET", "/availability?dock=A&duration=31", "", 404)
+	for _, q := range []string{"dock=A", "duration=20", "dock=C&duration=10", "dock=A&duration=0", "dock=A&duration=-1", "dock=A&duration=1.5", "dock=B&duration=1441"} {
+		call(t, h, "GET", "/availability?"+q, "", 400)
+	}
+	if call(t, h, "GET", "/bookings", "", 200) != before {
+		t.Fatal("query mutated the calendar")
+	}
+	call(t, h, "POST", "/bookings", `{"dock":"A","start":40,"end":60}`, 201)
+	call(t, h, "POST", "/bookings", `{"dock":"A","start":120,"end":150}`, 201)
+	check("A", 1430, 1440)
+}
