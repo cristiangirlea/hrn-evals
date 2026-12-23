@@ -1,0 +1,58 @@
+package docks_test
+
+import (
+	"encoding/json"
+	"github.com/cristiangirlea/hrn-evals/fixtures/docks"
+	"slices"
+	"testing"
+)
+
+func TestMove(t *testing.T) {
+	h := docks.NewHandler()
+	call(t, h, "POST", "/bookings", first, 201)
+	call(t, h, "POST", "/bookings", `{"dock":"B","start":50,"end":100}`, 201)
+	const path = "/bookings/1"
+	read := func() []docks.Booking {
+		var got []docks.Booking
+		data := call(t, h, "GET", "/bookings", "", 200)
+		if json.Unmarshal([]byte(data), &got) != nil || len(got) != 2 {
+			t.Fatal(data)
+		}
+		return got
+	}
+	old := read()
+	call(t, h, "PUT", "/bookings/3", first, 404)
+	for _, bad := range []string{"{", `{"dock":"A","end":100}`, `{"dock":"C","start":1,"end":2}`, `{"dock":"A","start":10,"end":10}`, first + first,
+		`{"dock":"B","start":-1,"end":20}`, `{"dock":"B","start":1000,"end":1441}`, `{"dock":"A","start":1,"end":2,"extra":1}`} {
+		call(t, h, "PUT", path, bad, 400)
+		if !slices.Equal(old, read()) {
+			t.Fatal("invalid update changed a booking")
+		}
+	}
+	call(t, h, "PUT", path, `{"dock":"B","start":99,"end":130}`, 409)
+	if !slices.Equal(old, read()) {
+		t.Fatal("conflict changed a booking")
+	}
+	for _, s := range []docks.Slot{{Dock: "A", Start: 90, End: 150}, {Dock: "B", Start: 100, End: 120}} {
+		body, _ := json.Marshal(s)
+		data := call(t, h, "PUT", path, string(body), 200)
+		var got docks.Booking
+		old[0].Slot = s
+		if json.Unmarshal([]byte(data), &got) != nil || got != old[0] || !slices.Equal(old, read()) {
+			t.Fatalf("bad move: %s", data)
+		}
+	}
+	data := call(t, h, "PUT", "/bookings/2", `{"dock":"A","start":170,"end":190}`, 200)
+	old[1].Slot = docks.Slot{Dock: "A", Start: 170, End: 190}
+	var moved docks.Booking
+	if json.Unmarshal([]byte(data), &moved) != nil || moved != old[1] || !slices.Equal(old, read()) {
+		t.Fatalf("bad second booking move: %s", data)
+	}
+	competing(t, h, "PUT", "/bookings/2", `{"dock":"A","start":200,"end":220}`, 200)
+	old[1].Slot = docks.Slot{Dock: "A", Start: 200, End: 220}
+	if !slices.Equal(old, read()) {
+		t.Fatal("competing moves changed the wrong booking")
+	}
+	call(t, h, "POST", "/bookings", first, 201)
+	call(t, h, "POST", "/bookings", `{"dock":"B","start":100,"end":110}`, 409)
+}

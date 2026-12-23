@@ -1,0 +1,34 @@
+package docks_test
+
+import (
+	"encoding/json"
+	"github.com/cristiangirlea/hrn-evals/fixtures/docks"
+	"slices"
+	"testing"
+)
+
+func TestCancel(t *testing.T) {
+	h := docks.NewHandler()
+	call(t, h, "POST", "/bookings", first, 201)
+	call(t, h, "POST", "/bookings", `{"dock":"A","start":120,"end":150}`, 201)
+	call(t, h, "DELETE", "/bookings/3", "", 404)
+	for range 2 {
+		if body := call(t, h, "DELETE", "/bookings/1", "", 204); body != "" {
+			t.Fatal("204 must be empty")
+		}
+	}
+	call(t, h, "POST", "/bookings", first, 201)
+	call(t, h, "POST", "/bookings", `{"dock":"A","start":120,"end":150}`, 409)
+	want := []docks.Booking{{ID: 1, Slot: docks.Slot{Dock: "A", Start: 60, End: 120}, Status: "cancelled"}, {ID: 2, Slot: docks.Slot{Dock: "A", Start: 120, End: 150}, Status: "confirmed"}, {ID: 3, Slot: docks.Slot{Dock: "A", Start: 60, End: 120}, Status: "confirmed"}}
+	var got []docks.Booking
+	data := call(t, h, "GET", "/bookings", "", 200)
+	if json.Unmarshal([]byte(data), &got) != nil || !slices.Equal(got, want) {
+		t.Fatalf("history changed: %s", data)
+	}
+	competing(t, h, "DELETE", "/bookings/2", "", 204)
+	want[1].Status = "cancelled"
+	data = call(t, h, "GET", "/bookings", "", 200)
+	if json.Unmarshal([]byte(data), &got) != nil || !slices.Equal(got, want) {
+		t.Fatalf("wrong booking cancelled: %s", data)
+	}
+}

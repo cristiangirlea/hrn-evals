@@ -87,6 +87,9 @@ jobs:
       - name: offline passage retrieval
         if: needs.changes.outputs.code == 'true'
         run: python -B -m unittest discover -s scripts/retrieval
+      - name: booking task import
+        if: needs.changes.outputs.code == 'true'
+        run: python -B -m unittest discover -s scripts -p test_build_docks.py
       - name: script syntax
         if: needs.changes.outputs.code == 'true'
         # One call per script: bash -n reads the first path and passes the rest to it.

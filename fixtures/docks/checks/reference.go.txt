@@ -1,0 +1,82 @@
+package docks
+
+import (
+	"net/http"
+	"strconv"
+)
+
+// Used only by the offline suite tests in a scratch copy of the service.
+func (c *calendar) register(mux *http.ServeMux) {
+	mux.HandleFunc("DELETE /bookings/{id}", c.update)
+	mux.HandleFunc("PUT /bookings/{id}", c.update)
+	mux.HandleFunc("GET /availability", c.availability)
+	mux.HandleFunc("GET /usage", c.usage)
+}
+
+func (c *calendar) update(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.Atoi(r.PathValue("id"))
+	var s Slot
+	if r.Method == http.MethodPut {
+		var ok bool
+		s, ok = decodeSlot(r)
+		if !ok {
+			http.Error(w, http.StatusText(400), 400)
+			return
+		}
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if err != nil || id < 1 || id > len(c.entries) {
+		http.Error(w, http.StatusText(404), 404)
+		return
+	}
+	b := &c.entries[id-1]
+	if r.Method == http.MethodDelete {
+		b.Status = "cancelled"
+		w.WriteHeader(204)
+		return
+	}
+	if c.busy(s, id) {
+		http.Error(w, http.StatusText(409), 409)
+		return
+	}
+	b.Slot = s
+	respond(w, 200, b)
+}
+
+func (c *calendar) availability(w http.ResponseWriter, r *http.Request) {
+	dock := r.URL.Query().Get("dock")
+	minutes, err := strconv.Atoi(r.URL.Query().Get("duration"))
+	if !validDock(dock) || err != nil || minutes < 1 || minutes > 1440 {
+		http.Error(w, http.StatusText(400), 400)
+		return
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for start := 0; start+minutes <= 1440; start++ {
+		s := Slot{dock, start, start + minutes}
+		if !c.busy(s, 0) {
+			respond(w, 200, s)
+			return
+		}
+	}
+	http.Error(w, http.StatusText(404), 404)
+}
+
+func (c *calendar) usage(w http.ResponseWriter, r *http.Request) {
+	start, e1 := strconv.Atoi(r.URL.Query().Get("start"))
+	end, e2 := strconv.Atoi(r.URL.Query().Get("end"))
+	if e1 != nil || e2 != nil || !validRange(start, end) {
+		http.Error(w, http.StatusText(400), 400)
+		return
+	}
+	total := map[string]int{"A": 0, "B": 0}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for _, b := range c.entries {
+		if b.Status == "confirmed" {
+			total[b.Dock] += max(0, min(end, b.End)-max(start, b.Start))
+		}
+	}
+	respond(w, 200, total)
+}
