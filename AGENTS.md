@@ -2,8 +2,9 @@
 
 Eval suites for hrn, the owner's agent harness (repository `cristiangirlea/harness`), kept as
 data: each `suites/<kind>/<name>.json` is an `hrn eval` spec (tasks, a matrix of agents to
-compare, gates). There is no engine code here. The README covers the layout, running, and the
-steps for adding a suite; read it before writing or changing a suite.
+compare, gates). The engine lives in harness; the one tool here is `cmd/mcpreplay`. The README
+covers the layout, running, and the steps for adding a suite; read it before writing or changing
+a suite.
 
 | Path | Holds |
 |---|---|
@@ -16,6 +17,7 @@ steps for adding a suite; read it before writing or changing a suite.
 | `fixtures/gobench/checks/*.go.txt`, `fixtures/real/checks/*.go.txt` | Hidden tests a gate copies into place after the agent finishes. Every suite's `hide` list keeps them, `suites/`, `scripts/` and `results/` out of the agent's worktree. |
 | `results/<date>.md` | Written-up runs: hrn commit, agent versions, eval ids for `hrn eval diff`. |
 | `scripts/run-all.sh` | Runs every suite (or the ones named) with `hrn eval`, then `hrn eval list`; api suites only when named, against a loopback `ANTHROPIC_BASE_URL`. |
+| `cmd/mcpreplay/`, `fixtures/mcp-replay/`, `examples/mcp-replay/` | Replays MCP tool calls against a real server and compares the answers with approved baselines, without a model (`docs/mcp-replay.md`). |
 
 ## The fixtures are traps on purpose
 
@@ -35,6 +37,8 @@ steps for adding a suite; read it before writing or changing a suite.
   is the test: write it. Anywhere else, leave them as they are.
 - `fixtures/grounded/` holds documents a task asks questions about. In an eval worktree answer
   them; anywhere else, leave the documents as they are.
+- `fixtures/mcp-replay/*/baselines/` are approved answers. Never edit one, and approve a new one only
+  when the owner asks for it or the pull request is about that change; give the reason.
 - Never edit a `checks/*.go.txt` to make a solution pass; the gates fail when they change.
 
 ## Running evals
@@ -59,11 +63,13 @@ and Python 3 with SQLite FTS5):
 
 ```bash
 go build ./... && go vet ./...
-go test -count=1 ./scripts/
+go test -count=1 ./scripts/ ./cmd/...
 python -B -m unittest discover -s scripts/retrieval
 bash -n scripts/run-all.sh
 bash -n scripts/stream-eval.sh
 bash -n scripts/where-it-loses.sh
+bash -n scripts/map-scenarios.sh
+scripts/map-scenarios.sh run       # needs adamap and scip-go, docs/mcp-replay.md
 ```
 
 plus the suite lint in `.claude/skills/check/SKILL.md` (every spec parses, `"dir": "../.."`, no

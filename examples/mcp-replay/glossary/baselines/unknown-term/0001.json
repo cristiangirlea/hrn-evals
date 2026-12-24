@@ -1,0 +1,51 @@
+{
+  "schema": "mcpreplay.baseline/1",
+  "scenario": "unknown-term",
+  "number": 1,
+  "previous": "",
+  "reason": "First baseline. Both answers were checked against glossary.txt.",
+  "server": {
+    "name": "glossary",
+    "version": "1"
+  },
+  "repository": "sha256:4f8f6ab6fab84cbb86ca8cedb429a195a1aa7cb829693847d4040b1e7e9a7ef9",
+  "fingerprint": "sha256:bc9cc049433ef4c9db0633db3c9325a64a5f21f4e333bcd2da5f4e44e4b45e51",
+  "calls": [
+    {
+      "step": "ask-unknown",
+      "tool": "define",
+      "arguments": {
+        "term": "dock"
+      },
+      "outcome": "tool_error",
+      "result": {
+        "content": [
+          {
+            "text": [
+              "no term \"dock\"; known terms: bay, manifest"
+            ],
+            "type": "text"
+          }
+        ]
+      }
+    },
+    {
+      "step": "ask-known",
+      "tool": "define",
+      "arguments": {
+        "term": "bay"
+      },
+      "outcome": "ok",
+      "result": {
+        "content": [
+          {
+            "text": [
+              "The numbered space where one trailer unloads."
+            ],
+            "type": "text"
+          }
+        ]
+      }
+    }
+  ]
+}

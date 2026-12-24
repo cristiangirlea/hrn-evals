@@ -1,0 +1,19 @@
+{
+  "schema": "mcpreplay.scenario/1",
+  "objective": "Before changing how parts are reserved, find where Reserve is defined and who calls it.",
+  "steps": [
+    {
+      "name": "find-definition",
+      "tool": "find_symbol",
+      "arguments": {"name": "Reserve"},
+      "expect": {"outcome": "ok", "mentions": ["stock/stock.go:10 Method Reserve"]}
+    },
+    {
+      "name": "list-callers",
+      "tool": "callers",
+      "arguments": {"symbol": "Reserve"},
+      "from": {"symbol": "find-definition"},
+      "expect": {"outcome": "ok", "mentions": ["Function Place"]}
+    }
+  ]
+}

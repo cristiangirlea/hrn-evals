@@ -1,0 +1,25 @@
+{
+  "schema": "mcpreplay.scenario/1",
+  "objective": "Find who puts parts back, starting from a misspelt name. The refusal points at find_symbol, a shorter search finds Release, and its callers answer the question.",
+  "steps": [
+    {
+      "name": "ask-misspelt",
+      "tool": "callers",
+      "arguments": {"symbol": "Relase"},
+      "expect": {"outcome": "tool_error", "mentions": ["no such symbol", "find_symbol"]}
+    },
+    {
+      "name": "search-shorter",
+      "tool": "find_symbol",
+      "arguments": {"name": "Rel"},
+      "expect": {"outcome": "ok", "mentions": ["Method Release"]}
+    },
+    {
+      "name": "ask-corrected",
+      "tool": "callers",
+      "arguments": {"symbol": "Release"},
+      "from": {"symbol": "search-shorter"},
+      "expect": {"outcome": "ok", "mentions": ["orders/orders.go:13 Function Cancel"]}
+    }
+  ]
+}

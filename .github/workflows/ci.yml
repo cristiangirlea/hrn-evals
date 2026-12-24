@@ -42,7 +42,7 @@ jobs:
             while IFS= read -r -d '' f; do
               case "$f" in
                 # Tests read these, and any file they import with @, which belongs here too.
-                AGENTS.md | CLAUDE.md | README.md) code=true ;;
+                AGENTS.md | CLAUDE.md | README.md | docs/mcp-replay.md) code=true ;;
                 */*) case "$f" in
                        docs/*.md) ;;
                        *) code=true ;;
@@ -62,7 +62,7 @@ jobs:
     # A public repository: GitHub's hosted runners, never the owner's machines. Offline checks
     # only: evals need logged-in agent CLIs and are started by the owner.
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - name: the changes job decided
         if: needs.changes.result != 'success' || (needs.changes.outputs.code != 'true' && needs.changes.outputs.code != 'false')
@@ -82,7 +82,7 @@ jobs:
           go-version-file: go.mod
       - run: go build ./... && go vet ./...
         if: needs.changes.outputs.code == 'true'
-      - run: go test -count=1 ./scripts/
+      - run: go test -count=1 ./scripts/ ./cmd/...
         if: needs.changes.outputs.code == 'true'
       - name: offline passage retrieval
         if: needs.changes.outputs.code == 'true'
@@ -97,6 +97,14 @@ jobs:
           bash -n scripts/run-all.sh
           bash -n scripts/stream-eval.sh
           bash -n scripts/where-it-loses.sh
+          bash -n scripts/map-scenarios.sh
+      - name: MCP scenarios on adamap
+        if: needs.changes.outputs.code == 'true'
+        # The versions are also in docs/mcp-replay.md; a test keeps the two the same.
+        run: |
+          go install github.com/cristiangirlea/adanext-map/cmd/adamap@1b95df288208caaf466a47cebb8e4f1cfad73168
+          go install github.com/scip-code/scip-go/cmd/scip-go@v0.2.7
+          PATH="$(go env GOPATH)/bin:$PATH" scripts/map-scenarios.sh run
       - name: suite lint
         if: needs.changes.outputs.code == 'true'
         run: |

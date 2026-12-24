@@ -1,0 +1,101 @@
+{
+  "schema": "mcpreplay.baseline/1",
+  "scenario": "find-symbol",
+  "number": 1,
+  "previous": "",
+  "reason": "First baseline. Every file and line was checked against the source under repo.",
+  "server": {
+    "name": "adamap",
+    "version": "0.0.1-dev"
+  },
+  "repository": "sha256:9bd0f8b4f55ae6e6f4bc136fdb5fa6adfe3034b257b140326759462e953aaf64",
+  "fingerprint": "sha256:49e229109fc6c7dc66738bf226d544b4bd79d3d2b8acf733ef98676363287e95",
+  "calls": [
+    {
+      "step": "find-definition",
+      "tool": "find_symbol",
+      "arguments": {
+        "name": "Reserve"
+      },
+      "outcome": "ok",
+      "result": {
+        "content": [
+          {
+            "text": [
+              "stock/stock.go:10 Method Reserve",
+              ""
+            ],
+            "type": "text"
+          }
+        ],
+        "structured": {
+          "commit": "0000000000000000000000000000000000000001",
+          "query": "Reserve",
+          "symbols": [
+            {
+              "end_line": 16,
+              "id": "scip-go gomod example.invalid/depot . `example.invalid/depot/stock`/Shelf#Reserve().",
+              "kind": "Method",
+              "line": 10,
+              "name": "Reserve",
+              "path": "stock/stock.go",
+              "signature": "func (*Shelf).Reserve(part string, quantity int) bool"
+            }
+          ],
+          "total": 1
+        }
+      }
+    },
+    {
+      "step": "list-callers",
+      "tool": "callers",
+      "arguments": {
+        "symbol": "Reserve"
+      },
+      "outcome": "ok",
+      "result": {
+        "content": [
+          {
+            "text": [
+              "orders/orders.go:18 Function Place refs=19",
+              ""
+            ],
+            "type": "text"
+          }
+        ],
+        "structured": {
+          "callers": [
+            {
+              "sites": [
+                {
+                  "col": 15,
+                  "kind": "read",
+                  "line": 19
+                }
+              ],
+              "symbol": {
+                "end_line": 20,
+                "id": "scip-go gomod example.invalid/depot . `example.invalid/depot/orders`/Place().",
+                "kind": "Function",
+                "line": 18,
+                "name": "Place",
+                "path": "orders/orders.go",
+                "signature": "func Place(shelf *stock.Shelf, o Order) bool"
+              }
+            }
+          ],
+          "commit": "0000000000000000000000000000000000000001",
+          "symbol": {
+            "end_line": 16,
+            "id": "scip-go gomod example.invalid/depot . `example.invalid/depot/stock`/Shelf#Reserve().",
+            "kind": "Method",
+            "line": 10,
+            "name": "Reserve",
+            "path": "stock/stock.go",
+            "signature": "func (*Shelf).Reserve(part string, quantity int) bool"
+          }
+        }
+      }
+    }
+  ]
+}

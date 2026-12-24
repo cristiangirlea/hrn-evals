@@ -1,0 +1,90 @@
+{
+  "schema": "mcpreplay.baseline/1",
+  "scenario": "ambiguous-symbol",
+  "number": 1,
+  "previous": "",
+  "reason": "First baseline. Every file and line was checked against the source under repo.",
+  "server": {
+    "name": "adamap",
+    "version": "0.0.1-dev"
+  },
+  "repository": "sha256:9bd0f8b4f55ae6e6f4bc136fdb5fa6adfe3034b257b140326759462e953aaf64",
+  "fingerprint": "sha256:2dd7d46aeb19cbfcaf8d487150417d5b3a8402d94d8295db813ec093ee9e953c",
+  "calls": [
+    {
+      "step": "ask-by-name",
+      "tool": "refs",
+      "arguments": {
+        "symbol": "Cancel"
+      },
+      "outcome": "tool_error",
+      "result": {
+        "content": [
+          {
+            "text": [
+              "the name \"Cancel\" fits 2 symbols: pass the symbol string of the one you mean",
+              "  orders/orders.go:13 Function Cancel  scip-go gomod example.invalid/depot . `example.invalid/depot/orders`/Cancel().",
+              "  stock/stock.go:27 Method Cancel  scip-go gomod example.invalid/depot . `example.invalid/depot/stock`/Shelf#Cancel()."
+            ],
+            "type": "text"
+          }
+        ]
+      }
+    },
+    {
+      "step": "ask-by-symbol",
+      "tool": "refs",
+      "arguments": {
+        "symbol": "scip-go gomod example.invalid/depot . `example.invalid/depot/stock`/Shelf#Cancel()."
+      },
+      "outcome": "ok",
+      "result": {
+        "content": [
+          {
+            "text": [
+              "stock/stock.go:27 definition Cancel",
+              "orders/orders.go:27 read Cancel",
+              ""
+            ],
+            "type": "text"
+          }
+        ],
+        "structured": {
+          "commit": "0000000000000000000000000000000000000001",
+          "files": [
+            {
+              "path": "stock/stock.go",
+              "refs": [
+                {
+                  "col": 17,
+                  "kind": "definition",
+                  "line": 27
+                }
+              ]
+            },
+            {
+              "path": "orders/orders.go",
+              "refs": [
+                {
+                  "col": 8,
+                  "kind": "read",
+                  "line": 27
+                }
+              ]
+            }
+          ],
+          "symbol": {
+            "end_line": 29,
+            "id": "scip-go gomod example.invalid/depot . `example.invalid/depot/stock`/Shelf#Cancel().",
+            "kind": "Method",
+            "line": 27,
+            "name": "Cancel",
+            "path": "stock/stock.go",
+            "signature": "func (*Shelf).Cancel()"
+          },
+          "total": 2
+        }
+      }
+    }
+  ]
+}
