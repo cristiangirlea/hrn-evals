@@ -34,6 +34,7 @@ python -B scripts/retrieval/summary.py --paired baseline | python -B scripts/ret
 | `suites/routing/` | The tasks the other suites prove, run across backends, models and efforts so `hrn route from-eval` can build the routing table: `codex-first-table.json` (codex only), `main-and-cheap-tier.json` (Sol, Sonnet, Luna and Haiku, three repetitions), `purposes.json` (review, refactor, plan and ops tasks), `review-effort.json` (the three review tasks at default against medium effort on claude and codex) and `real-work.json` (twenty tasks cut from this repository's and harness's closed issues, two or more per purpose, frozen under `fixtures/real/` before the fix with the merged fix's tests as hidden checks). Each run is written up under `results/`. The runs before 2026-10-19 ran `haiku-low` as Haiku 4.5, which Claude Code 2.1.284's `haiku` alias still picks; the suites now name `claude-haiku-5-5` under the same variant name, so `hrn eval diff` across that change pairs the two models, `results/where-it-loses.md` does not count a pass after it as a fix, and each results page names the model it ran. |
 | `fixtures/` | The files the suites work on. They are committed, so every run starts from the same state. |
 | `scripts/run-all.sh` | Runs every suite, or the ones named, then lists the saved evals. A run with no arguments leaves out suites on the api backend; a named one runs only when `ANTHROPIC_BASE_URL` is a loopback address, so it cannot bill per token. |
+| `cmd/mcpreplay/` | The command that replays MCP tool scenarios; [its guide](docs/mcp-replay.md). Its suites are `fixtures/mcp-replay/` and `examples/mcp-replay/`. |
 | `results/` | The results pages. Every page from now on carries the checklist of [the publication gate](docs/publication-gate.md), the rule for when a saving or quality claim may be made; a page that does not meet it says which rules it misses and claims no difference. A run with its data is a folder (`results/hrn-vs-direct-2026-11/`). |
 | `results/where-it-loses.md` | The standing page of where each backend and model loses, regenerated from the saved evals by `scripts/where-it-loses.sh`; failures stay when a later run passes, with a note. |
 
@@ -99,6 +100,22 @@ The [offline correction replay](docs/correction-replay.md) asks the same
 question about Tuesday before and after a Thursday correction takes effect
 retroactively, and gives no credit for citing evidence that was not yet
 recorded. Run `python -B scripts/retrieval/correction.py baseline | python -B scripts/retrieval/correction.py score`.
+
+## MCP tool scenarios
+
+[`mcpreplay`](docs/mcp-replay.md) replays scripted tool calls against a real MCP server, in a copy of a
+synthetic repository, and compares every answer with a baseline a person approved. It works with any
+MCP server on stdio, needs only Go and runs no model. Try the self-contained example:
+
+```bash
+tools=$(mktemp -d)
+go build -o "$tools/" ./cmd/mcpreplay ./examples/mcp-replay/server
+"$tools/mcpreplay" run examples/mcp-replay/glossary -- "$tools/server"
+```
+
+`scripts/map-scenarios.sh run` replays three scenarios on
+[adamap](https://github.com/cristiangirlea/adanext-map): a symbol found, an ambiguous name and a
+misspelt one.
 
 ## Text stream comparison
 

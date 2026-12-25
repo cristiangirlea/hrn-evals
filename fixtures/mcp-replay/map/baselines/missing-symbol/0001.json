@@ -1,0 +1,119 @@
+{
+  "schema": "mcpreplay.baseline/1",
+  "scenario": "missing-symbol",
+  "number": 1,
+  "previous": "",
+  "reason": "First baseline. Every file and line was checked against the source under repo.",
+  "server": {
+    "name": "adamap",
+    "version": "0.0.1-dev"
+  },
+  "repository": "sha256:9bd0f8b4f55ae6e6f4bc136fdb5fa6adfe3034b257b140326759462e953aaf64",
+  "fingerprint": "sha256:5d43178b9f0e0e28f78d40fa4e0494d8b316cd5c3c81ffb24d11e1decc66224f",
+  "calls": [
+    {
+      "step": "ask-misspelt",
+      "tool": "callers",
+      "arguments": {
+        "symbol": "Relase"
+      },
+      "outcome": "tool_error",
+      "result": {
+        "content": [
+          {
+            "text": [
+              "no such symbol in the index: \"Relase\" (find_symbol lists the names the index has)"
+            ],
+            "type": "text"
+          }
+        ]
+      }
+    },
+    {
+      "step": "search-shorter",
+      "tool": "find_symbol",
+      "arguments": {
+        "name": "Rel"
+      },
+      "outcome": "ok",
+      "result": {
+        "content": [
+          {
+            "text": [
+              "stock/stock.go:19 Method Release",
+              ""
+            ],
+            "type": "text"
+          }
+        ],
+        "structured": {
+          "commit": "0000000000000000000000000000000000000001",
+          "query": "Rel",
+          "symbols": [
+            {
+              "end_line": 24,
+              "id": "scip-go gomod example.invalid/depot . `example.invalid/depot/stock`/Shelf#Release().",
+              "kind": "Method",
+              "line": 19,
+              "name": "Release",
+              "path": "stock/stock.go",
+              "signature": "func (*Shelf).Release(part string, quantity int)"
+            }
+          ],
+          "total": 1
+        }
+      }
+    },
+    {
+      "step": "ask-corrected",
+      "tool": "callers",
+      "arguments": {
+        "symbol": "Release"
+      },
+      "outcome": "ok",
+      "result": {
+        "content": [
+          {
+            "text": [
+              "orders/orders.go:13 Function Cancel refs=14",
+              ""
+            ],
+            "type": "text"
+          }
+        ],
+        "structured": {
+          "callers": [
+            {
+              "sites": [
+                {
+                  "col": 8,
+                  "kind": "read",
+                  "line": 14
+                }
+              ],
+              "symbol": {
+                "end_line": 15,
+                "id": "scip-go gomod example.invalid/depot . `example.invalid/depot/orders`/Cancel().",
+                "kind": "Function",
+                "line": 13,
+                "name": "Cancel",
+                "path": "orders/orders.go",
+                "signature": "func Cancel(shelf *stock.Shelf, o Order)"
+              }
+            }
+          ],
+          "commit": "0000000000000000000000000000000000000001",
+          "symbol": {
+            "end_line": 24,
+            "id": "scip-go gomod example.invalid/depot . `example.invalid/depot/stock`/Shelf#Release().",
+            "kind": "Method",
+            "line": 19,
+            "name": "Release",
+            "path": "stock/stock.go",
+            "signature": "func (*Shelf).Release(part string, quantity int)"
+          }
+        }
+      }
+    }
+  ]
+}

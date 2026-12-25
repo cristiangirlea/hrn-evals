@@ -1,0 +1,19 @@
+{
+  "schema": "mcpreplay.scenario/1",
+  "objective": "Find the uses of the shelf's Cancel. Two symbols have that name, so the first question is refused with both listed, and the second passes the exact symbol from that answer.",
+  "steps": [
+    {
+      "name": "ask-by-name",
+      "tool": "refs",
+      "arguments": {"symbol": "Cancel"},
+      "expect": {"outcome": "tool_error", "mentions": ["fits 2 symbols", "Function Cancel", "Method Cancel"]}
+    },
+    {
+      "name": "ask-by-symbol",
+      "tool": "refs",
+      "arguments": {"symbol": "scip-go gomod example.invalid/depot . `example.invalid/depot/stock`/Shelf#Cancel()."},
+      "from": {"symbol": "ask-by-name"},
+      "expect": {"outcome": "ok", "mentions": ["stock/stock.go:27 definition Cancel", "orders/orders.go:27 read Cancel"]}
+    }
+  ]
+}

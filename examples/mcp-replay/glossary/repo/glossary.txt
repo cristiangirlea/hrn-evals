@@ -1,0 +1,2 @@
+bay: The numbered space where one trailer unloads.
+manifest: The list of what a trailer carries.

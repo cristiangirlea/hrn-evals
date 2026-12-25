@@ -1,0 +1,19 @@
+{
+  "schema": "mcpreplay.scenario/1",
+  "objective": "Learn what the numbered unloading space is called, starting from a word the glossary does not have.",
+  "steps": [
+    {
+      "name": "ask-unknown",
+      "tool": "define",
+      "arguments": {"term": "dock"},
+      "expect": {"outcome": "tool_error", "mentions": ["known terms"]}
+    },
+    {
+      "name": "ask-known",
+      "tool": "define",
+      "arguments": {"term": "bay"},
+      "from": {"term": "ask-unknown"},
+      "expect": {"outcome": "ok"}
+    }
+  ]
+}

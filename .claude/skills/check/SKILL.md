@@ -7,11 +7,13 @@ this order, stopping at the first failure:
 
 ```bash
 go build ./... && go vet ./...
-go test -count=1 ./scripts/
+go test -count=1 ./scripts/ ./cmd/...
 python -B -m unittest discover -s scripts/retrieval
 bash -n scripts/run-all.sh
 bash -n scripts/stream-eval.sh
 bash -n scripts/where-it-loses.sh
+bash -n scripts/map-scenarios.sh
+scripts/map-scenarios.sh run
 node -e '
 const fs=require("fs"),p=require("path");let bad=0;
 for(const k of fs.readdirSync("suites"))for(const f of fs.readdirSync(p.join("suites",k)))if(f.endsWith(".json")){
@@ -24,6 +26,10 @@ for(const k of fs.readdirSync("suites"))for(const f of fs.readdirSync(p.join("su
 }
 process.exit(bad)'
 ```
+
+`scripts/map-scenarios.sh` needs adamap and scip-go in PATH at the versions CI installs
+(`docs/mcp-replay.md`). It starts no agent. If it fails, report the first mismatch; never approve a
+baseline to make it pass.
 
 Do not run `go test ./...`: `fixtures/buggy` fails on purpose. Do not run `hrn eval` or
 `scripts/run-all.sh`; they start real agent runs, and only the owner starts those.
