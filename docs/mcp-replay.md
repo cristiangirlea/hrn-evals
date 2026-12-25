@@ -22,11 +22,10 @@ is refused and a known one answers. The report ends with exit status 0. Now chan
 `examples/mcp-replay/server/main.go`, for example the words `known terms`, build again and run again:
 the report names the step, the expected answer and the actual one, and exits 1.
 
-To use it on your own server, install it and make a suite beside your code. Use `@main` until a
-release contains it:
+To use it on your own server, install it and make a suite beside your code:
 
 ```bash
-go install github.com/cristiangirlea/hrn-evals/cmd/mcpreplay@main
+go install github.com/cristiangirlea/hrn-evals/cmd/mcpreplay@latest
 ```
 
 ## A suite

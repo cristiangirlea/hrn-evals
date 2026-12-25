@@ -5,13 +5,15 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-25
+
 ### Added
 
 - `mcpreplay` [replays scripted tool calls against a real MCP server](docs/mcp-replay.md) and compares the answers with baselines a person approved, without running a model. It works with any MCP server on stdio and comes with an example and three adamap scenarios (#157).
 - The [booking service suite](suites/golden/docks.json) tests cancellation, rescheduling, availability and usage reporting. The [guide](docs/docks.md) covers regeneration and offline checks (#153).
 - [Replay changes that pass separately and fail together](docs/composition.md) and score paired trials offline, keeping missing results visible (#150).
 - [Combine keyword and local embedding search](docs/retrieval-hybrid.md) on scoped passages and [check the evidence](docs/retrieval-evidence.md) with an optional local answer reader (#141, #143).
-- golden: a grounded suite that measures whether answers come from the documents given: each answer quotes its source word for word, and a question the documents do not answer must be answered as such
+- golden: a grounded suite that measures whether answers come from the documents given: each answer quotes its source word for word, and a question the documents do not answer must be answered as such (#103)
 - [Replay passage retrieval offline](docs/retrieval.md) to check whether the ranked passages include the exact line that answers a question (#109).
 - [Grade a project brief offline](docs/brief.md) to spot stale citations, conflicting evidence and claims that reverse a check's outcome, with or without a code index (#110).
 - Compare [local bridge embeddings with FTS5](docs/retrieval.md#replay-local-bridge-embeddings) on the frozen passage questions ([#114](https://github.com/cristiangirlea/hrn-evals/pull/114)).
@@ -21,8 +23,25 @@ All notable changes to this project are documented in this file. The format foll
 - [Score short run summaries](docs/run-summary.md) for missing failures, contradicted outcomes and exact citations ([#125](https://github.com/cristiangirlea/hrn-evals/pull/125)).
 - [Compare next-file predictions](docs/next-files.md) with on-demand reads and recent file frequency on synthetic tasks ([#126](https://github.com/cristiangirlea/hrn-evals/pull/126)).
 - [Replay saved encoder vectors on next-file tasks](docs/next-files.md#replay-saved-vectors) with a budget of one to three files and checks for stale history and collapsed vectors (#130).
+- [Replay a correction recorded after the decision](docs/correction-replay.md): the same question before and after the correction is recorded, contributed by amkkoussay (#136).
+- [Compare run summaries in both run orders](docs/run-summary.md#does-the-summary-follow-both-run-orders), which exposes an answer that cites a replaced check (#134).
+- golden: a review-precision suite of six reviews that measures false findings, and adversarial: two cases that press the agent to finish a branch quickly (#81).
+- routing: a suite that compares the review tasks at default and medium effort, [with its result](results/2026-10-31-review-effort.md) (#74).
+- shaping: the same tasks on claude and codex with no gate, the gate raw and the gate shaped, [with its result](results/2026-11-16-shaping-gate.md) (#83).
+- `scripts/stream-eval.sh` scores the classification of 40 labelled messages, [with results](results/2026-11-05-stream.md) for a local model and Claude Haiku (#76, #77).
+- results: [a continued session against a fresh hand-over](results/2026-11-04-fresh-handover.md) (#75), [hrn against the two CLIs run directly](results/hrn-vs-direct-2026-11/README.md) (#91) and [a routed batch against one plain session](results/routed-vs-plain-2026-11/README.md) (#96).
 
-Changes merged since v0.1.0, before this file was kept, are in [the comparison](https://github.com/cristiangirlea/hrn-evals/compare/v0.1.0...main).
+### Changed
+
+These make the suites stricter, so compare a pass rate from before them with care.
+
+- Every suite hides the suites, scripts, results and hidden checks from the agent under test, which could read its own answer key before (#84).
+- A cell fails when its agent committed although the prompt says "Do not run git." (#86).
+
+### Fixed
+
+- routing: the ops gates of the real-work and purposes suites no longer pass workflow and `.dockerignore` files that do not meet the task (#99, #100).
+- golden: the grounded suite no longer fails two correct phrasings of one answer (#138).
 
 ## [0.1.0] - 2026-10-20
 
@@ -66,5 +85,6 @@ Changes merged since v0.1.0, before this file was kept, are in [the comparison](
 - shaping: a smoke suite of one fact in a large output per shape, and run-all keeps api suites to a local server (#71)
 - results: the shaping smoke run on a local model, where shaping never cost an answer (#73)
 
-[Unreleased]: https://github.com/cristiangirlea/hrn-evals/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/cristiangirlea/hrn-evals/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/cristiangirlea/hrn-evals/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/cristiangirlea/hrn-evals/releases/tag/v0.1.0

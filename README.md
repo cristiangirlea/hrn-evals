@@ -14,9 +14,11 @@ regression gets caught instead of noticed later.
 
 ## Releases
 
-[v0.1.0](https://github.com/cristiangirlea/hrn-evals/releases/tag/v0.1.0) is the
-published suite snapshot. On main, the [paired run summaries](docs/run-summary.md#does-the-summary-follow-both-run-orders)
-also check whether the selected result changes when the same checks occur in the opposite order.
+[v0.2.0](https://github.com/cristiangirlea/hrn-evals/releases/tag/v0.2.0) is the current
+release; [CHANGELOG.md](CHANGELOG.md) lists what changed. It adds [`mcpreplay`](docs/mcp-replay.md), the
+offline retrieval and summary replays, and stricter suites. To try it, check whether the
+[paired run summaries](docs/run-summary.md#does-the-summary-follow-both-run-orders) give the right
+result when the same checks occur in the opposite order.
 This smoke test uses synthetic data and needs neither a model nor credentials:
 
 ```bash
@@ -97,8 +99,8 @@ index. Run `go test -count=1 -run '^TestBrief' ./scripts/` to replay the cases.
 ## Late correction replay
 
 The [offline correction replay](docs/correction-replay.md) asks the same
-question about Tuesday before and after a Thursday correction takes effect
-retroactively, and gives no credit for citing evidence that was not yet
+question about Tuesday before and after a correction is recorded on Thursday,
+and gives no credit for citing evidence that was not yet
 recorded. Run `python -B scripts/retrieval/correction.py baseline | python -B scripts/retrieval/correction.py score`.
 
 ## MCP tool scenarios
