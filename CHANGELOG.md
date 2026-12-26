@@ -5,6 +5,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- [Replay synthetic session evidence](docs/recall.md) to compare search rankings, citation accuracy and local resource use without starting an agent (#160).
+
 ## [0.2.0] - 2026-12-25
 
 ### Added
