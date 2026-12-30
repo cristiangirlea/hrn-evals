@@ -132,8 +132,12 @@ Answers are normalized before they are compared:
 | What `ignore` names | `<ignored>` |
 
 Of a tool's answer, `content` and `structuredContent` are kept; of a refused call, the error's `code`,
-`message` and `data`. Every value in them counts except what the table names. An answer that still holds the temporary directory in another form fails and
-names the place.
+`message` and `data`. Every value in them counts except what the table names. An answer that still holds
+the temporary directory in another form fails and names the place.
+
+Keys are normalized too. When two keys of one object would become the same, no value is dropped: a key
+that was already spelled that way keeps the name, or else the first in sorted order takes it, and the
+others stay as the server wrote them. A path that stays that way fails as a `temporary path`.
 
 The **fingerprint** is the SHA-256 of the files under `repo/` and, for each call, the tool, the
 arguments, the outcome and the normalized answer. Step names, reasons and the server's version are
