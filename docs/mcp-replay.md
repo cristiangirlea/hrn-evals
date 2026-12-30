@@ -139,6 +139,10 @@ Keys are normalized too. When two keys of one object would become the same, no v
 that was already spelled that way keeps the name, or else the first in sorted order takes it, and the
 others stay as the server wrote them. A path that stays that way fails as a `temporary path`.
 
+A message that JSON readers would change without a word is refused, and the replay ends with an error: a
+key that appears twice, bytes that are not UTF-8, or half of a surrogate pair such as `\ud83d`. So is an
+answer whose `isError` is not a boolean, or whose content item or resource has a `text` that is not a string.
+
 The **fingerprint** is the SHA-256 of the files under `repo/` and, for each call, the tool, the
 arguments, the outcome and the normalized answer. Step names, reasons and the server's version are
 labels and do not change it. A new server version that answers the same therefore needs no approval.

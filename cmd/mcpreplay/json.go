@@ -10,17 +10,21 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode/utf16"
 	"unicode/utf8"
 )
 
 const maxDepth = 200
 
 // parseJSON reads one JSON value into maps, slices, strings, json.Number, bool and nil. Unlike
-// encoding/json it refuses a repeated key and bytes that are not UTF-8, which would otherwise be
-// dropped or replaced without a word. Numbers come out in one spelling.
+// encoding/json it refuses a repeated key, bytes that are not UTF-8 and half a surrogate pair, which
+// would otherwise be dropped or replaced without a word. Numbers come out in one spelling.
 func parseJSON(data []byte) (any, error) {
 	if !utf8.Valid(data) {
 		return nil, errors.New("not valid UTF-8")
+	}
+	if e := unpairedSurrogate(data); e != "" {
+		return nil, fmt.Errorf("unpaired surrogate %s", e)
 	}
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.UseNumber()
@@ -35,6 +39,34 @@ func parseJSON(data []byte) (any, error) {
 		return nil, errors.New("more than one JSON value")
 	}
 	return v, nil
+}
+
+// unpairedSurrogate finds an escape such as \ud83d that is only half a character. Every backslash in JSON
+// starts an escape, so strings need no parsing.
+func unpairedSurrogate(data []byte) string {
+	unit := func(i int) rune { // the code unit escaped at i, or -1
+		if i+6 > len(data) || data[i] != '\\' || data[i+1] != 'u' {
+			return -1
+		}
+		n, err := strconv.ParseUint(string(data[i+2:i+6]), 16, 16)
+		if err != nil {
+			return -1
+		}
+		return rune(n)
+	}
+	for i := 0; i < len(data); i++ {
+		if data[i] != '\\' {
+			continue
+		}
+		if r := unit(i); utf16.IsSurrogate(r) {
+			if utf16.DecodeRune(r, unit(i+6)) == utf8.RuneError {
+				return string(data[i : i+6])
+			}
+			i += 6
+		}
+		i++ // the escaped character, which can be a backslash
+	}
+	return ""
 }
 
 func parseValue(dec *json.Decoder, depth int) (any, error) {
