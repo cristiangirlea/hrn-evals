@@ -5,15 +5,12 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
-### Added
-
-- [Replay synthetic session evidence](docs/recall.md) to compare search rankings, citation accuracy and local resource use without starting an agent (#160).
-
-## [0.2.0] - 2026-12-25
+## [0.2.0] - 2026-12-30
 
 ### Added
 
 - `mcpreplay` [replays scripted tool calls against a real MCP server](docs/mcp-replay.md) and compares the answers with baselines a person approved, without running a model. It works with any MCP server on stdio and comes with an example and three adamap scenarios (#157).
+- [Replay synthetic session evidence](docs/recall.md) to compare search rankings, citation accuracy and local resource use without starting an agent, with [results for three local rerankers](results/recall-2026-12-27.md) (#160, #165).
 - The [booking service suite](suites/golden/docks.json) tests cancellation, rescheduling, availability and usage reporting. The [guide](docs/docks.md) covers regeneration and offline checks (#153).
 - [Replay changes that pass separately and fail together](docs/composition.md) and score paired trials offline, keeping missing results visible (#150).
 - [Combine keyword and local embedding search](docs/retrieval-hybrid.md) on scoped passages and [check the evidence](docs/retrieval-evidence.md) with an optional local answer reader (#141, #143).
