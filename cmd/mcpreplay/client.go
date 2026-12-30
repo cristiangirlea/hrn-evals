@@ -116,10 +116,36 @@ func (c *client) callTool(tool string, args any) (string, map[string]any, error)
 	if !ok {
 		return "", nil, errors.New("the answer has neither a result nor an error object")
 	}
+	if err := checkResult(result); err != nil {
+		return "", nil, err
+	}
 	if failed, _ := result["isError"].(bool); failed {
 		return outcomeToolError, result, nil
 	}
 	return outcomeOK, result, nil
+}
+
+// checkResult refuses what would look like another answer once normalized: a list as text looks like
+// split lines, and an isError that is not a boolean like none.
+func checkResult(result map[string]any) error {
+	if v, there := result["isError"]; there {
+		if _, ok := v.(bool); !ok {
+			return fmt.Errorf("malformed answer: /isError is not a boolean: %s", short(compact(v)))
+		}
+	}
+	items, _ := result["content"].([]any)
+	for i, item := range items {
+		m, _ := item.(map[string]any)
+		resource, _ := m["resource"].(map[string]any)
+		for where, holder := range map[string]map[string]any{"": m, "/resource": resource} {
+			if v, there := holder["text"]; there {
+				if _, ok := v.(string); !ok {
+					return fmt.Errorf("malformed answer: /content/%d%s/text is not a string: %s", i, where, short(compact(v)))
+				}
+			}
+		}
+	}
+	return nil
 }
 
 // send queues a message. request hands the queue to write, so a server that has stopped reading

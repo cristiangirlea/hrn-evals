@@ -127,6 +127,15 @@ func serve(mode string) {
 			out(`{"jsonrpc":"2.0","id":99,"result":{}}`)
 		}
 		b, _ := json.Marshal(text)
+		if mode == "second-lists" { // the same lines as a list, though the first replay sent a string
+			lines := b
+			if _, err := os.Stat(marker); err == nil {
+				lines, _ = json.Marshal(strings.Split(text, "\n"))
+			}
+			os.WriteFile(marker, nil, 0o600)
+			out(`{"jsonrpc":"2.0","id":%s,"result":{"content":[{"type":"text","text":%s}]}}`, r.ID, lines)
+			continue
+		}
 		out(`{"jsonrpc":"2.0","id":%s,"result":{"content":[{"type":"text","text":%s,"_meta":{"at":%d}}],"structuredContent":{"text":%s,"n":1.0,"at":%d},"isError":%t}}`,
 			r.ID, b, time.Now().UnixNano(), b, len(text), failed)
 	}
