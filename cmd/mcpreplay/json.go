@@ -247,8 +247,7 @@ func replaceAt(root any, pointer string, value any) bool {
 	return true
 }
 
-// mapStrings applies f to every string in v, keys included. A key that would land on another one stays
-// as it was, so no value is lost.
+// mapStrings applies f to every string in v, keys included, except keys that would collide (renamed).
 func mapStrings(v any, f func(string) string) any {
 	switch t := v.(type) {
 	case string:
@@ -261,16 +260,41 @@ func mapStrings(v any, f func(string) string) any {
 		return out
 	case map[string]any:
 		out := make(map[string]any, len(t))
-		for _, k := range sortedKeys(t) {
-			to := f(k)
-			if _, taken := out[to]; taken {
-				to = k
-			}
+		for k, to := range renamed(sortedKeys(t), f) {
 			out[to] = mapStrings(t[k], f)
 		}
 		return out
 	}
 	return v
+}
+
+// renamed gives every key its new name, all different, so no member is lost. Of the keys that want one
+// name, a key already spelled that way gets it, or else the first; the others keep their own. That can
+// take the name of a key settled before, so it repeats until nothing changes: a key goes back only once.
+func renamed(keys []string, f func(string) string) map[string]string {
+	names := make(map[string]string, len(keys))
+	for _, k := range keys {
+		names[k] = f(k)
+	}
+	for settled := false; !settled; {
+		settled = true
+		owner := make(map[string]string, len(keys))
+		for _, k := range keys {
+			name := names[k]
+			other, taken := owner[name]
+			switch {
+			case !taken:
+				owner[name] = k
+				continue
+			case name == k:
+				owner[name], names[other] = k, other
+			default:
+				names[k] = k
+			}
+			settled = false
+		}
+	}
+	return names
 }
 
 // eachString calls f for every string in v, keys included, with the pointer to it.
