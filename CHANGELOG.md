@@ -7,6 +7,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Added
 
+- [Compare Ada recall results query by query](docs/recall.md) on a new synthetic workload. The [paired results](results/recall-support-2027-01-02.md) show which paraphrases still match and how often searches return nothing for missing facts (#175).
 - [Replay independent synthetic recall cases](docs/recall.md) with exact controls, paraphrases and unanswered questions. See the [local comparison](results/recall-2027-01-02.md) for per-workload results and limits (#171).
 
 ## [0.2.0] - 2026-12-30
