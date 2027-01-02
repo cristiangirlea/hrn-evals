@@ -118,6 +118,9 @@ class RecallTests(unittest.TestCase):
         triple = [(0, [0]), (0, [3, 0]), (None, [])]
         other = [(0, [0]), (0, []), (None, [2, 4])]
         result = recall.independent_score((triple + other + triple) * 2)
+        self.assertEqual(result["exact_ranks"], [1, 1, 1] * 2)
+        self.assertEqual(result["paraphrase_ranks"], [2, 0, 2] * 2)
+        self.assertEqual(result["abstained"], [True, False, True] * 2)
         self.assertEqual(result["exact"]["top1_accuracy"], 1)
         self.assertEqual(result["paraphrase"]["recall_at_3"], 2/3)
         self.assertEqual(result["paraphrase"]["mrr"], 1/3)
@@ -127,6 +130,27 @@ class RecallTests(unittest.TestCase):
         for invalid in [[], triple[:-1], triple[::-1], [(1, []), (0, []), (None, [])]]:
             with self.assertRaises(ValueError):
                 recall.independent_score(invalid)
+
+    def test_independent_rank_alignment(self):
+        first = [(0, [0]), (0, [1, 2, 0]), (None, []),
+                 (1, [0]), (1, [0, 2, 3, 1]), (None, [1])]
+        second = [(0, [1, 0]), (0, []), (None, [2]),
+                  (1, [0, 2, 1]), (1, [1]), (None, [3])]
+        result = recall.independent_score(first + second)
+        self.assertEqual(result["exact_ranks"], [1, 0, 2, 3])
+        self.assertEqual(result["paraphrase_ranks"], [3, 4, 0, 1])
+        self.assertEqual(result["abstained"], [True, False, False, False])
+
+    def test_support(self):
+        events, queries = recall.independent("support")
+        self.assertEqual(len(events), 48)
+        self.assertEqual(len(queries), 144)
+        for agent in ("ada", "hrn", "claude", "codex"):
+            self.assertEqual(sum(row[0] == agent for row in events), 12)
+        for name in ("independent", "validation"):
+            previous, earlier = recall.independent(name)
+            self.assertTrue({row[3].casefold() for row in previous}.isdisjoint(row[3].casefold() for row in events))
+            self.assertTrue({q.casefold() for q, _ in earlier}.isdisjoint(q.casefold() for q, _ in queries))
 
     def test_validation(self):
         events, queries = recall.independent("validation")
@@ -143,7 +167,8 @@ class RecallTests(unittest.TestCase):
         import json
         from unittest.mock import patch, call, ANY
 
-        for corpus, flags, repeats in (("independent", [], 3), ("validation", ["validation", "--repeats", "1"], 1)):
+        for corpus, flags, repeats in (("independent", [], 3), ("validation", ["validation", "--repeats", "1"], 1),
+                                       ("support", ["support"], 3)):
             args = ["recall.py", "--ada", __file__, "--hybrid", "--independent", *flags]
             with patch("sys.argv", args), patch("sys.stdout", new_callable=io.StringIO) as out, \
                     patch.object(recall, "Replay", autospec=True) as replay, patch.object(recall, "prepare") as prepare:
@@ -192,3 +217,30 @@ class RecallTests(unittest.TestCase):
         self.assertEqual(result["citations"], 6)
         self.assertEqual(result["no_answer_accuracy"], 1)
         self.assertEqual(result["paraphrase"]["recall_at_3"], 1)
+
+    def test_measure_preserves_changing_ranks(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        events, queries = recall.independent("support")
+        queries = queries[:6]
+        calls = []
+        replies = iter([[0], [1, 0], [], [0], [1], [1],
+                        [1, 0], [], [0], [1], [0, 1], [0]])
+
+        def search(query, *, legacy, metrics):
+            self.assertTrue(legacy)
+            calls.append(query)
+            metrics.append((1, 2, 3))
+            return "\n\n".join(
+                f"session:demo#{i}  session  2026-01-01T00:00:0{i}Z  "
+                f"excerpt of an earlier message from the user\n> {events[i][3]}"
+                for i in next(replies))
+
+        with TemporaryDirectory() as tmp:
+            replay = recall.Replay("unused", Path(tmp))
+            replay.call = search
+            result = replay.measure("legacy", events, queries, {}, 2, recall.independent_score)
+        self.assertEqual(calls, [query for query, _ in queries] * 2)
+        self.assertEqual(result["exact_ranks"], [1, 0, 2, 1])
+        self.assertEqual(result["paraphrase_ranks"], [2, 1, 0, 2])
+        self.assertEqual(result["abstained"], [True, False, False, False])
