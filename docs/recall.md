@@ -20,3 +20,17 @@ Recall@3 counts answerable cases with a target in the first three. MRR uses the 
 The default three repeats yield 33 cold queries per mode. The report uses nearest-rank percentiles. Wall time includes process startup and waiting for the worker. CPU is summed child user and kernel time for measured Ada search processes. Windows peak bytes are the largest working set of those processes. On Unix the resource module reports a cumulative child high-water mark including earlier setup and modes. The worker and Python runner are excluded from CPU and RAM. Index bytes exclude raw fixtures and manifest. LLM tokens are zero by construction. No prompt savings or downstream model quality are measured. See [the synthetic run](../results/recall-2026-12-26.md).
 
 The [local ONNX comparison](../results/recall-2026-12-27.md) repeats the workload with three rerankers and examines separate paraphrase and no-answer probes.
+
+## Independent cases
+
+Add `--independent` to run a second, separate corpus after the standard replay and its safety checks. For example, with the local worker already configured, run the following.
+
+```sh
+python -B scripts/retrieval/recall.py --ada /path/to/ada --hybrid --independent
+```
+
+The [independent fixture](../fixtures/recall/independent.json) has 48 rows. Use `--independent validation` for the separate [validation fixture](../fixtures/recall/validation.json) with 48 more rows. Each pairs a new record in the original event format with an exact query, a paraphrase and a related query asking for an absent fact. The first two target that record. There are 12 records per agent in each fixture. Each mode searches all 48 at once in a fresh selection separate from the original ten. The same source texts appear in a synthetic legacy session. The report names the selected fixture in `corpus`.
+
+The `independent` object reports Recall@3, MRR and top-one accuracy over the 96 answerable queries and separately for exact and paraphrase queries. No-answer accuracy counts empty results among the 48 absent facts. `false_returns` counts queries with at least one result across all repeats, regardless of the number of records returned. For example, with three repeats, 12 false returns mean 132 correct abstentions out of 144. A related record can have a faithful citation and still be a false return. These hard negatives measure behavior. The original smoke test still fails if its unrelated query returns any record.
+
+Each mode makes 432 timed searches at the default three repeats, plus untimed setup and citation checks. The Unix process peak also includes children from the original replay. For large hybrid runs make sure the worker can retire completed jobs between requests. The [comparison](../results/recall-2027-01-02.md) used a dedicated temporary worker with ten-second result retention. Capacity errors that cause lexical fallback invalidate the hybrid run.

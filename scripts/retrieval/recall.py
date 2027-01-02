@@ -19,6 +19,35 @@ def cases():
     return corpus["events"], corpus["queries"]
 
 
+def independent(corpus="independent"):
+    if corpus not in ("independent", "validation"):
+        raise ValueError("unknown corpus")
+    path = Path(__file__).resolve().parents[2] / "fixtures/recall" / (corpus + ".json")
+    events, queries = [], []
+    for i, (event, exact, paraphrase, missing) in enumerate(json.loads(path.read_text(encoding="utf-8"))):
+        if (not isinstance(event, list) or len(event) != 4
+                or not all(isinstance(s, str) and s.strip() for s in [*event, exact, paraphrase, missing])
+                or exact.casefold() not in event[3].casefold()):
+            raise ValueError("invalid independent case")
+        events.append(event)
+        queries.extend([(exact, i), (paraphrase, i), (missing, None)])
+    if len(events) != 48 or len({q.casefold() for q, _ in queries}) != len(queries):
+        raise ValueError("incomplete or duplicate independent cases")
+    return events, queries
+
+
+def independent_score(rows):
+    # Each record contributes one exact query, one paraphrase and one near miss.
+    if not rows or len(rows) % 3 or any(
+            a is None or a != b or c is not None
+            for (a, _), (b, _), (c, _) in zip(rows[::3], rows[1::3], rows[2::3])):
+        raise ValueError("expected complete independent triples")
+    exact, paraphrase, missing = rows[::3], rows[1::3], rows[2::3]
+    false = sum(bool(hits) for _, hits in missing)
+    return dict(score(exact + paraphrase), exact=score(exact), paraphrase=score(paraphrase),
+                false_returns=false, no_answer_accuracy=(len(missing) - false) / len(missing))
+
+
 def verify(hit, expected):
     if (not re.fullmatch("[a-f0-9]{64}", hit.get("Ref", "")) or
             hit != dict(expected, Ref=hit["Ref"])):
@@ -270,7 +299,7 @@ class Replay:
                 return
         raise ValueError("embedding queue did not drain")
 
-    def measure(self, mode, events, queries, grant, repeats):
+    def measure(self, mode, events, queries, grant, repeats, scorer=score):
         samples, rows = [], []
         checked = returned = 0
         for query, want in queries * repeats:
@@ -296,7 +325,7 @@ class Replay:
             rows.append((want, hits))
         if not checked or returned != checked:
             raise ValueError("missing or unverified citations")
-        return dict(score(rows), **resources(samples), citations=checked, citation_accuracy=checked / returned,
+        return dict(scorer(rows), **resources(samples), citations=checked, citation_accuracy=checked / returned,
                     index_bytes=0 if mode == "legacy" else next(
                         self.root.glob("recall-index-*.json")).stat().st_size)
 
@@ -305,6 +334,8 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--ada", required=True, type=Path)
     parser.add_argument("--hybrid", action="store_true")
+    parser.add_argument("--independent", nargs="?", const="independent", choices=("independent", "validation"),
+                        help="also measure the separate paraphrase and no-answer corpus")
     parser.add_argument("--repeats", type=int, default=3, choices=range(1, 11))
     args = parser.parse_args()
     events, queries = cases()
@@ -319,7 +350,20 @@ def main():
                 run.isolation(old)
             results[mode] = run.measure(mode, events, queries, grant, args.repeats)
         run.correction(grant, old)
-        print(json.dumps(results, indent=2))
+    if args.independent:
+        results["corpus"] = args.independent
+        events, queries = independent(args.independent)
+        with tempfile.TemporaryDirectory(prefix="independent ") as tmp:
+            run = Replay(args.ada.resolve(strict=True), Path(tmp))
+            grant = prepare(run.root, events, args.hybrid)
+            run.call("sync")
+            results["independent"] = {}
+            for mode in ["legacy", "search"] + (["hybrid"] if args.hybrid else []):
+                if mode == "hybrid":
+                    run.drain(len(events))
+                results["independent"][mode] = run.measure(
+                    mode, events, queries, grant, args.repeats, independent_score)
+    print(json.dumps(results, indent=2))
 
 
 if __name__ == "__main__":
