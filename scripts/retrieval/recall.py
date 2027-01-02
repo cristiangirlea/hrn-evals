@@ -19,7 +19,7 @@ def cases():
     return corpus["events"], corpus["queries"]
 
 
-CORPORA = ("independent", "validation", "support")
+CORPORA = ("independent", "validation", "support", "units")
 
 
 def independent(corpus="independent"):
