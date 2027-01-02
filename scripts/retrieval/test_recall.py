@@ -141,6 +141,21 @@ class RecallTests(unittest.TestCase):
         self.assertEqual(result["paraphrase_ranks"], [3, 4, 0, 1])
         self.assertEqual(result["abstained"], [True, False, False, False])
 
+    def test_units(self):
+        events, queries = recall.independent("units")
+        self.assertEqual(events[0][3], "The scanner stores each passport image at 600 pixels across")
+        self.assertEqual(queries[:3], [
+            ("passport image", 0),
+            ("what is the width of a scanned passport in pixels", 0),
+            ("how many passport images are stored", None),
+        ])
+        for agent in ("ada", "hrn", "claude", "codex"):
+            self.assertEqual(sum(event[0] == agent for event in events), 12)
+        for name in ("independent", "validation", "support"):
+            old, earlier = recall.independent(name)
+            self.assertTrue({row[3].casefold() for row in old}.isdisjoint(row[3].casefold() for row in events))
+            self.assertTrue({q.casefold() for q, _ in earlier}.isdisjoint(q.casefold() for q, _ in queries))
+
     def test_support(self):
         events, queries = recall.independent("support")
         self.assertEqual(len(events), 48)
@@ -168,7 +183,7 @@ class RecallTests(unittest.TestCase):
         from unittest.mock import patch, call, ANY
 
         for corpus, flags, repeats in (("independent", [], 3), ("validation", ["validation", "--repeats", "1"], 1),
-                                       ("support", ["support"], 3)):
+                                       ("support", ["support"], 3), ("units", ["units"], 3)):
             args = ["recall.py", "--ada", __file__, "--hybrid", "--independent", *flags]
             with patch("sys.argv", args), patch("sys.stdout", new_callable=io.StringIO) as out, \
                     patch.object(recall, "Replay", autospec=True) as replay, patch.object(recall, "prepare") as prepare:
