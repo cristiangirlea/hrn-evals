@@ -5,6 +5,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- [Replay independent synthetic recall cases](docs/recall.md) with exact controls, paraphrases and unanswered questions. See the [local comparison](results/recall-2027-01-02.md) for per-workload results and limits (#171).
+
 ## [0.2.0] - 2026-12-30
 
 ### Added
