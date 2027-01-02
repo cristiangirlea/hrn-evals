@@ -103,3 +103,92 @@ class RecallTests(unittest.TestCase):
                                              {"Hits": [{"turn": "t10"}, {"turn": "t2"}]}])
             with self.assertRaisesRegex(ValueError, "correction"):
                 replay.correction({"records": [{}, {}, {}]}, "old")
+
+    def test_independent(self):
+        events, queries = recall.independent()
+        self.assertEqual(len(events), 48)
+        self.assertEqual(len(queries), 144)
+        self.assertEqual({e[0] for e in events}, {"ada", "hrn", "claude", "codex"})
+        self.assertEqual(len({q.casefold() for q, _ in queries}), 144)
+        for i, event in enumerate(events):
+            self.assertEqual([w for _, w in queries[i*3:i*3+3]], [i, i, None])
+            self.assertIn(queries[i*3][0].lower(), event[3].lower())
+
+    def test_independent_scores(self):
+        triple = [(0, [0]), (0, [3, 0]), (None, [])]
+        other = [(0, [0]), (0, []), (None, [2, 4])]
+        result = recall.independent_score((triple + other + triple) * 2)
+        self.assertEqual(result["exact"]["top1_accuracy"], 1)
+        self.assertEqual(result["paraphrase"]["recall_at_3"], 2/3)
+        self.assertEqual(result["paraphrase"]["mrr"], 1/3)
+        self.assertEqual(result["no_answer_accuracy"], 2/3)
+        self.assertEqual(result["false_returns"], 2)
+        self.assertEqual(result["recall_at_3"], 5/6)
+        for invalid in [[], triple[:-1], triple[::-1], [(1, []), (0, []), (None, [])]]:
+            with self.assertRaises(ValueError):
+                recall.independent_score(invalid)
+
+    def test_validation(self):
+        events, queries = recall.independent("validation")
+        previous, earlier = recall.independent()
+        self.assertEqual(len(events), 48)
+        self.assertEqual(len(queries), 144)
+        self.assertTrue({row[3] for row in previous}.isdisjoint(row[3] for row in events))
+        self.assertTrue({q for q, _ in earlier}.isdisjoint(q for q, _ in queries))
+        with self.assertRaises(ValueError):
+            recall.independent("../other")
+
+    def test_cli_selects_separate_corpus_after_smoke(self):
+        import io
+        import json
+        from unittest.mock import patch, call, ANY
+
+        for corpus, flags, repeats in (("independent", [], 3), ("validation", ["validation", "--repeats", "1"], 1)):
+            args = ["recall.py", "--ada", __file__, "--hybrid", "--independent", *flags]
+            with patch("sys.argv", args), patch("sys.stdout", new_callable=io.StringIO) as out, \
+                    patch.object(recall, "Replay", autospec=True) as replay, patch.object(recall, "prepare") as prepare:
+                run = replay.return_value
+                run.root = "mock"
+                run.measure.return_value = {"mock": True}
+                recall.main()
+                result = json.loads(out.getvalue())
+                self.assertEqual(result["corpus"], corpus)
+                self.assertEqual(set(result["independent"]), {"legacy", "search", "hybrid"})
+                self.assertEqual(replay.call_count, 2)
+                self.assertNotEqual(replay.call_args_list[0].args[1], replay.call_args_list[1].args[1])
+                run.guards.assert_called_once()
+                run.correction.assert_called_once()
+                events, queries = recall.independent(corpus)
+                self.assertEqual(prepare.call_args, call(ANY, events, True))
+                modes = ["legacy", "search", "hybrid"]
+                smoke, original = recall.cases()
+                self.assertEqual(run.measure.call_args_list,
+                                 [call(mode, smoke, original, ANY, repeats) for mode in modes] +
+                                 [call(mode, events, queries, ANY, repeats, recall.independent_score)
+                                  for mode in modes])
+
+    def test_measure_repeats_independent_queries(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        events, queries = recall.independent("validation")
+        queries = queries[:3]
+        calls = []
+
+        def search(query, *, legacy, metrics):
+            self.assertTrue(legacy)
+            calls.append(query)
+            metrics.append((1, 2, 3))
+            if query == queries[2][0]:
+                return ""
+            return ("session:demo#0  session  2026-01-01T00:00:00Z  "
+                    "excerpt of an earlier message from the user\n> " + events[0][3] + "\n")
+
+        with TemporaryDirectory() as tmp:
+            replay = recall.Replay("unused", Path(tmp))
+            replay.call = search
+            result = replay.measure("legacy", events, queries, {}, 3, recall.independent_score)
+        self.assertEqual(calls, [query for query, _ in queries] * 3)
+        self.assertEqual(result["queries"], 9)
+        self.assertEqual(result["citations"], 6)
+        self.assertEqual(result["no_answer_accuracy"], 1)
+        self.assertEqual(result["paraphrase"]["recall_at_3"], 1)
