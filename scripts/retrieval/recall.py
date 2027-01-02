@@ -19,8 +19,11 @@ def cases():
     return corpus["events"], corpus["queries"]
 
 
+CORPORA = ("independent", "validation", "support")
+
+
 def independent(corpus="independent"):
-    if corpus not in ("independent", "validation"):
+    if corpus not in CORPORA:
         raise ValueError("unknown corpus")
     path = Path(__file__).resolve().parents[2] / "fixtures/recall" / (corpus + ".json")
     events, queries = [], []
@@ -45,6 +48,8 @@ def independent_score(rows):
     exact, paraphrase, missing = rows[::3], rows[1::3], rows[2::3]
     false = sum(bool(hits) for _, hits in missing)
     return dict(score(exact + paraphrase), exact=score(exact), paraphrase=score(paraphrase),
+                exact_ranks=ranks_of(exact), paraphrase_ranks=ranks_of(paraphrase),
+                abstained=[not hits for _, hits in missing],
                 false_returns=false, no_answer_accuracy=(len(missing) - false) / len(missing))
 
 
@@ -106,11 +111,15 @@ def resources(samples):
                 cpu_ms=sum(x for _, x, _ in samples), peak_bytes=max(x for _, _, x in samples))
 
 
+def ranks_of(rows):
+    return [hits.index(want) + 1 if want in hits else 0
+            for want, hits in rows if want is not None]
+
+
 def score(rows):
     if any(want is None and found for want, found in rows):
         raise ValueError("no-answer case returned evidence")
-    ranks = [hits.index(want) + 1 if want in hits else 0
-             for want, hits in rows if want is not None]
+    ranks = ranks_of(rows)
     return {"recall_at_3": sum(0 < r <= 3 for r in ranks) / len(ranks),
             "mrr": sum(1 / r for r in ranks if r) / len(ranks),
             "top1_accuracy": ranks.count(1) / len(ranks)}
@@ -334,7 +343,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--ada", required=True, type=Path)
     parser.add_argument("--hybrid", action="store_true")
-    parser.add_argument("--independent", nargs="?", const="independent", choices=("independent", "validation"),
+    parser.add_argument("--independent", nargs="?", const="independent", choices=CORPORA,
                         help="also measure the separate paraphrase and no-answer corpus")
     parser.add_argument("--repeats", type=int, default=3, choices=range(1, 11))
     args = parser.parse_args()
